@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SportFinder - Trouve ton sport</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252d40}
+.logo{font-size:25px;font-weight:900;color:#8b9cff}
+.logo span{color:#fff}
+nav a{color:#c6cce0;text-decoration:none;margin-left:20px;font-size:14px}
+.hero{max-width:950px;margin:75px auto 35px;padding:20px;text-align:center}
+.tag{color:#9baaff;letter-spacing:3px;font-size:12px;font-weight:bold}
+h1{font-size:clamp(38px,7vw,68px);margin:18px 0}
+h1 span{color:#8b9cff}
+.hero p{color:#aab3ca;font-size:17px;line-height:1.7}
+button{border:0;border-radius:12px;padding:15px 22px;background:#7185ff;color:white;font-size:15px;font-weight:bold;cursor:pointer}
+button:hover{background:#8999ff}
+.secondary{background:#252e46;color:#dce2f5}
+.container{max-width:760px;margin:35px auto;padding:20px}
+.panel{background:#141c30;border:1px solid #2b3650;border-radius:22px;padding:30px}
+.progress{height:7px;background:#29334a;border-radius:10px;margin:18px 0 30px}
+#bar{height:7px;background:#8495ff;border-radius:10px;width:0;transition:.3s}
+.small{color:#aab3ca;font-size:13px}
+h2{font-size:27px;margin:12px 0}
+.options{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:24px 0}
+.option{background:#202b43;border:1px solid #394765;padding:19px;border-radius:13px;cursor:pointer;text-align:left;color:#fff}
+.option:hover,.option.selected{border:2px solid #8797ff;background:#293657}
+.option strong{display:block;margin-bottom:7px}
+.option small{color:#b4bfd7;line-height:1.5}
+input,select{width:100%;padding:15px;background:#202b43;border:1px solid #394765;border-radius:10px;color:white;font-size:16px;margin:8px 0 20px}
+label{color:#dce2f5;font-size:14px}
+.actions{display:flex;justify-content:space-between;gap:12px;margin-top:25px}
+.hidden{display:none!important}
+.result{background:#1b2944;border-radius:15px;padding:22px;margin-top:20px}
+footer{text-align:center;color:#76819c;padding:35px;font-size:13px}
+@media(max-width:600px){.options{grid-template-columns:1fr}.hero{margin-top:40px}.panel{padding:20px}nav{display:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">SPORT<span>FINDER</span></div>
+ <nav><a href="#accueil">Accueil</a><a href="#questionnaire">Questionnaire</a></nav>
+</header>
+
+<section class="hero" id="accueil">
+ <div class="tag">TON PROFIL. TON SPORT. TON AVENIR.</div>
+ <h1>Trouve le sport<br>qui te <span>correspond.</span></h1>
+ <p>Réponds à quelques questions sur ton profil, tes objectifs et tes préférences. Découvre des idées de sports adaptées à tes réponses.</p>
+ <button onclick="startQuiz()">Découvrir mon sport →</button>
+</section>
+
+<section class="container hidden" id="questionnaire">
+ <div class="panel">
+  <div class="small" id="stepLabel">ÉTAPE 1 SUR 6</div>
+  <div class="progress"><div id="bar"></div></div>
+  <div id="question"></div>
+  <div id="answers"></div>
+  <div class="actions">
+   <button class="secondary" id="back" onclick="previous()">← Retour</button>
+   <button id="next" onclick="nextStep()">Continuer →</button>
+  </div>
+ </div>
+</section>
+
+<section class="container hidden" id="results">
+ <div class="panel">
+  <div class="tag">TON PROFIL SPORTIF</div>
+  <h2>Voici tes recommandations !</h2>
+  <p class="small" id="summary"></p>
+  <div id="recommendations"></div>
+  <button onclick="restart()" style="margin-top:22px">Refaire le questionnaire</button>
+ </div>
+</section>
+
+<footer>© 2026 SportFinder — Trouve le sport qui te ressemble.</footer>
+
+<script>
+const questions = [
+ {title:"Quel est ton objectif principal ?",desc:"Qu'aimerais-tu obtenir grâce au sport ?",key:"goal",options:[
+ ["Perdre du poids","Améliorer mon endurance et ma condition physique."],
+ ["Prendre du muscle","Développer ma force et ma musculature."],
+ ["Améliorer mon endurance","Être plus endurant et actif."],
+ ["Me sentir mieux","Améliorer mon bien-être et ma forme générale."]
+ ]},
+ {title:"Quelle morphologie te correspond le mieux ?",desc:"Cette classification est indicative : elle ne détermine pas à elle seule le sport qui te convient.",key:"body",options:[
+ ["Ectomorphe","Silhouette naturellement plutôt fine."],
+ ["Mésomorphe","Silhouette naturellement plutôt athlétique."],
+ ["Endomorphe","Silhouette naturellement plutôt ronde."],
+ ["Je ne sais pas","Je préfère ne pas choisir."]
+ ]},
+ {title:"Quelles sont tes caractéristiques physiques ?",desc:"Ces informations servent à adapter les suggestions. Elles ne constituent pas un diagnostic.",key:"physical",fields:true},
+ {title:"Quel est ton niveau sportif ?",desc:"Sois honnête : il n'y a pas de mauvaise réponse.",key:"level",options:[
+ ["Débutant","Je commence ou je reprends le sport."],
+ ["Intermédiaire","Je pratique régulièrement."],
+ ["Avancé","J'ai une bonne expérience sportive."]
+ ]},
+ {title:"Quel type de sport préfères-tu ?",desc:"Choisis l'univers qui t'attire le plus.",key:"preference",options:[
+ ["Sports collectifs","Football, basketball, handball..."],
+ ["Musculation et fitness","Salle, renforcement, cross-training..."],
+ ["Sports de combat","Boxe, judo, karaté..."],
+ ["Sports d'endurance","Course, vélo, natation..."],
+ ["Sports individuels","Tennis, escalade, gymnastique..."],
+ ["Je suis ouvert à tout","Propose-moi des découvertes."]
+ ]},
+ {title:"Dans quelle ville habites-tu ?",desc:"Indique ta ville pour préparer une recherche de clubs et d'activités à proximité.",key:"city",fields:true}
+];
+
+let current=0;
+let answers={};
+
+function startQuiz(){
+ document.querySelector(".hero").classList.add("hidden");
+ document.getElementById("questionnaire").classList.remove("hidden");
+ document.getElementById("questionnaire").scrollIntoView({behavior:"smooth"});
+ render();
+}
+function render(){
+ const q=questions[current];
+ document.getElementById("stepLabel").textContent=`ÉTAPE ${current+1} SUR ${questions.length}`;
+ document.getElementById("bar").style.width=((current+1)/questions.length*100)+"%";
+ document.getElementById("question").innerHTML=`<h2>${q.title}</h2><p class="small">${q.desc}</p>`;
+ const area=document.getElementById("answers");
+ area.innerHTML="";
+ if(q.fields && q.key==="physical"){
+ area.innerHTML=`
+ <label for="height">Taille (cm)</label>
+ <input id="height" type="number" min="100" max="230" placeholder="Exemple : 175" value="${answers.height||""}">
+ <label for="weight">Poids (kg)</label>
+ <input id="weight" type="number" min="25" max="300" placeholder="Exemple : 70" value="${answers.weight||""}">
+ <label for="age">Âge</label>
+ <input id="age" type="number" min="13" max="100" placeholder="Exemple : 22" value="${answers.age||""}">
+ `;
+ }else if(q.fields){
+ area.innerHTML=`<label for="city">Ta ville</label><input id="city" placeholder="Exemple : Paris" value="${answers.city||""}">`;
+ }else{
+ const selected=answers[q.key];
+ q.options.forEach((o,i)=>{
+ const b=document.createElement("button");
+ b.className="option"+(selected===o[0]?" selected":"");
+ b.innerHTML=`<strong>${o[0]}</strong><small>${o[1]}</small>`;
+ b.onclick=()=>{
+ answers[q.key]=o[0];
+ render();
+ };
+ area.appendChild(b);
+ });
+ }
+ document.getElementById("back").style.visibility=current===0?"hidden":"visible";
+ document.getElementById("next").textContent=current===questions.length-1?"Voir mes résultats →":"Continuer →";
+}
+function saveFields(){
+ const q=questions[current];
+ if(q.key==="physical"){
+ const h=Number(document.getElementById("height").value);
+ const w=Number(document.getElementById("weight").value);
+ const a=Number(document.getElementById("age").value);
+ if(!h||h<100||h>230||!w||w<25||w>300||!a||a<13||a>100){
+ alert("Vérifie ta taille, ton poids et ton âge.");
+ return false;
+ }
+ answers.height=h;answers.weight=w;answers.age=a;
+ }
+ if(q.key==="city"){
+ const city=document.getElementById("city").value.trim();
+ if(!city){alert("Indique ta ville.");return false;}
+ answers.city=city;
+ }
+ return true;
+}
+function nextStep(){
+ const q=questions[current];
+ if(q.fields){if(!saveFields())return;}
+ else if(!answers[q.key]){alert("Choisis une réponse pour continuer.");return;}
+ if(current<questions.length-1){current++;render();}
+ else showResults();
+}
+function previous(){
+ if(current>0){current--;render();}
+}
+function showResults(){
+ document.getElementById("questionnaire").classList.add("hidden");
+ document.getElementById("results").classList.remove("hidden");
+ document.getElementById("results").scrollIntoView({behavior:"smooth"});
+ document.getElementById("summary").textContent=
+ `Profil : ${answers.goal} · Niveau : ${answers.level} · Ville : ${answers.city}.`;
+ let sports=[];
+ if(answers.preference==="Sports collectifs")sports=["Football","Basketball","Handball"];
+ else if(answers.preference==="Musculation et fitness")sports=["Musculation encadrée","Fitness","Renforcement musculaire"];
+ else if(answers.preference==="Sports de combat")sports=["Boxe éducative","Judo","Karaté"];
+ else if(answers.preference==="Sports d'endurance")sports=["Course à pied","Natation","Cyclisme"];
+ else if(answers.preference==="Sports individuels")sports=["Tennis","Escalade","Gymnastique"];
+ else sports=["Natation","Marche sportive","Fitness","Tennis"];
+ if(answers.goal==="Perdre du poids")sports.unshift("Marche rapide");
+ if(answers.goal==="Prendre du muscle")sports.unshift("Renforcement musculaire");
+ document.getElementById("recommendations").innerHTML=
+ [...new Set(sports)].slice(0,4).map((s,i)=>`
+ <div class="result">
+ <div class="small">SUGGESTION ${i+1}</div>
+ <h2>${s}</h2>
+ <p class="small">Une piste à explorer selon tes préférences. Vérifie les conditions de pratique et demande conseil à un professionnel si nécessaire.</p>
+ </div>`).join("");
+}
+function restart(){
+ answers={};current=0;
+ document.getElementById("results").classList.add("hidden");
+ document.querySelector(".hero").classList.remove("hidden");
+ document.querySelector(".hero").scrollIntoView({behavior:"smooth"});
+}
+</script>
+</body>
+</html>
